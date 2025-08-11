@@ -2,13 +2,16 @@ import express, { Application, Request, Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import setupUserRoutes from "./modules/user/presentation/routes/user.routes";
+import setupKudosRoutes from "./modules/kudos/presentation/routes/kudos.routes";
 import { RegisterUserUseCase } from "./modules/user/application/use-cases/register-user/register-user.use-case";
 import { LoginUseCase } from "./modules/user/application/use-cases/login/login.use-case";
+import { CreateKudosUseCase } from "./modules/kudos/application/use-cases/create-kudos/create-kudos.use-case";
 import { testSupportRouter } from "./modules/test-support/http/test-support.routes";
 
 export interface AppDependencies {
   registerUserUseCase: RegisterUserUseCase;
   loginUseCase: LoginUseCase;
+  createKudosUseCase: CreateKudosUseCase;
 }
 
 export function createApp(dependencies: AppDependencies): Application {
@@ -28,7 +31,10 @@ export function createApp(dependencies: AppDependencies): Application {
       allowedOrigins.push("http://uat.digital-kudos-wall.com:3000");
     } else {
       // If FRONTEND_URL is hostname-based, also allow IP-based
-      const ipBasedUrl = frontendUrl.replace(frontendUrlObj.hostname, "13.201.16.118");
+      const ipBasedUrl = frontendUrl.replace(
+        frontendUrlObj.hostname,
+        "13.201.16.118"
+      );
       allowedOrigins.push(ipBasedUrl);
     }
   }
@@ -48,6 +54,11 @@ export function createApp(dependencies: AppDependencies): Application {
     loginUseCase: dependencies.loginUseCase,
   });
   app.use("/users", userRoutes);
+
+  const kudosRoutes = setupKudosRoutes({
+    createKudosUseCase: dependencies.createKudosUseCase,
+  });
+  app.use("/kudos", kudosRoutes);
 
   // Conditionally add test-support routes
   // This is a critical step to ensure test-only endpoints are not available in production
